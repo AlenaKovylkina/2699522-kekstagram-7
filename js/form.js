@@ -1,4 +1,5 @@
 import { isEscapeKey } from './util.js';
+import { sendData } from './api.js';
 
 const MAX_HASHTAGS = 5;
 const MAX_HASHTAG_LENGTH = 20;
@@ -21,6 +22,9 @@ const effectsList = uploadForm.querySelector('.effects__list');
 const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
 const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
 const effectLevelValue = uploadForm.querySelector('.effect-level__value');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
+const successTemplate = document.querySelector('#success');
+const errorTemplate = document.querySelector('#error');
 
 let currentScale = SCALE_MAX;
 
@@ -167,7 +171,7 @@ effectLevelSlider.noUiSlider.on('update', onSliderUpdate);
 const onEffectChange = (evt) => {
   const selectedEffect = effects[evt.target.value];
   if (evt.target.value === 'none') {
-    effectLevelSlider.noUiSlider.set(100);
+    effectLevelSlider.noUiSlider.set(effects.none.max);
     updateEffect(0);
     return;
   }
@@ -184,7 +188,7 @@ const onEffectChange = (evt) => {
 
 const resetEffect = () => {
   uploadForm.querySelector('#effect-none').checked = true;
-  effectLevelSlider.noUiSlider.set(100);
+  effectLevelSlider.noUiSlider.set(effects.none.max);
   previewImage.style.removeProperty('filter');
   effectLevel.classList.add('hidden');
   effectLevelValue.value = '';
@@ -215,7 +219,11 @@ const onUploadCancelClick = (evt) => {
 };
 
 const onDocumentKeydown = (evt) => {
-  if (isEscapeKey(evt) && !uploadOverlay.classList.contains('hidden')) {
+  if (
+    isEscapeKey(evt) &&
+    !uploadOverlay.classList.contains('hidden') &&
+    !document.querySelector('.error')
+  ) {
     closeUploadForm();
   }
 };
@@ -226,9 +234,57 @@ const onFieldKeydown = (evt) => {
   }
 };
 
-const onUploadFormSubmit = (evt) => {
+function onMessageClick(evt) {
+  const message = document.querySelector('.success, .error');
+  if (
+    evt.target.matches('.success__button, .error__button') ||
+    evt.target === message
+  ) {
+    message.remove();
+    document.removeEventListener('keydown', onMessageKeydown);
+  }
+}
+
+function onMessageKeydown(evt) {
+  if (isEscapeKey(evt)) {
+    const message = document.querySelector('.success, .error');
+    if (message) {
+      message.remove();
+      document.removeEventListener('keydown', onMessageKeydown);
+    }
+  }
+}
+
+const showSuccessMessage = () => {
+  const successMessage = successTemplate.content.cloneNode(true);
+  document.body.append(successMessage);
+  const message = document.querySelector('.success');
+  message.addEventListener('click', onMessageClick);
+  document.addEventListener('keydown', onMessageKeydown);
+};
+
+const showErrorMessage = () => {
+  const errorMessage = errorTemplate.content.cloneNode(true);
+  uploadOverlay.append(errorMessage);
+  const message = document.querySelector('.error');
+  message.addEventListener('click', onMessageClick);
+  document.addEventListener('keydown', onMessageKeydown);
+};
+
+const onUploadFormSubmit = async (evt) => {
+  evt.preventDefault();
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
+  }
+  submitButton.disabled = true;
+  try {
+    await sendData(new FormData(uploadForm));
+    closeUploadForm();
+    showSuccessMessage();
+  } catch (error) {
+    showErrorMessage();
+  } finally {
+    submitButton.disabled = false;
   }
 };
 
