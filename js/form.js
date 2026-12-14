@@ -19,6 +19,7 @@ const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
 const scaleValue = uploadForm.querySelector('.scale__control--value');
 const previewImage = uploadForm.querySelector('.img-upload__preview img');
 const effectsList = uploadForm.querySelector('.effects__list');
+const effectPreviews = effectsList.querySelectorAll('.effects__preview');
 const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
 const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
 const effectLevelValue = uploadForm.querySelector('.effect-level__value');
@@ -210,7 +211,15 @@ const openUploadForm = () => {
 };
 
 const onUploadInputChange = () => {
-  openUploadForm();
+  const file = uploadInput.files[0];
+  if (file) {
+    const fileUrl = URL.createObjectURL(file);
+    previewImage.src = fileUrl;
+    effectPreviews.forEach((preview) => {
+      preview.style.backgroundImage = `url("${fileUrl}")`;
+    });
+    openUploadForm();
+  }
 };
 
 const onUploadCancelClick = (evt) => {
