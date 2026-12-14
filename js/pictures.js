@@ -16,6 +16,7 @@ const renderPictures = (photos, onThumbnailClick) => {
     });
     fragment.append(picture);
   });
+  pictures.querySelectorAll('.picture').forEach((picture) => picture.remove());
   pictures.append(fragment);
 };
 
