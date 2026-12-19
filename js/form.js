@@ -28,6 +28,7 @@ const successTemplate = document.querySelector('#success');
 const errorTemplate = document.querySelector('#error');
 
 let currentScale = SCALE_MAX;
+let currentObjectUrl = null;
 
 const effects = {
   none: {
@@ -195,28 +196,47 @@ const resetEffect = () => {
   effectLevelValue.value = '';
 };
 
-const closeUploadForm = () => {
+function onDocumentKeydown(evt) {
+  if (
+    isEscapeKey(evt) &&
+    !uploadOverlay.classList.contains('hidden') &&
+    !document.querySelector('.error')
+  ) {
+    closeUploadForm();
+  }
+}
+
+function closeUploadForm() {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
+  if (currentObjectUrl) {
+    URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = null;
+  }
   uploadForm.reset();
   pristine.reset();
   currentScale = SCALE_MAX;
   updateScale();
   resetEffect();
-};
+  document.removeEventListener('keydown', onDocumentKeydown);
+}
 
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
+  document.addEventListener('keydown', onDocumentKeydown);
 };
 
 const onUploadInputChange = () => {
   const file = uploadInput.files[0];
   if (file) {
-    const fileUrl = URL.createObjectURL(file);
-    previewImage.src = fileUrl;
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+    }
+    currentObjectUrl = URL.createObjectURL(file);
+    previewImage.src = currentObjectUrl;
     effectPreviews.forEach((preview) => {
-      preview.style.backgroundImage = `url("${fileUrl}")`;
+      preview.style.backgroundImage = `url("${currentObjectUrl}")`;
     });
     openUploadForm();
   }
@@ -225,16 +245,6 @@ const onUploadInputChange = () => {
 const onUploadCancelClick = (evt) => {
   evt.preventDefault();
   closeUploadForm();
-};
-
-const onDocumentKeydown = (evt) => {
-  if (
-    isEscapeKey(evt) &&
-    !uploadOverlay.classList.contains('hidden') &&
-    !document.querySelector('.error')
-  ) {
-    closeUploadForm();
-  }
 };
 
 const onFieldKeydown = (evt) => {
@@ -303,7 +313,6 @@ const initUploadForm = () => {
   effectsList.addEventListener('change', onEffectChange);
   uploadInput.addEventListener('change', onUploadInputChange);
   uploadCancel.addEventListener('click', onUploadCancelClick);
-  document.addEventListener('keydown', onDocumentKeydown);
   hashtagField.addEventListener('keydown', onFieldKeydown);
   commentField.addEventListener('keydown', onFieldKeydown);
   uploadForm.addEventListener('submit', onUploadFormSubmit);

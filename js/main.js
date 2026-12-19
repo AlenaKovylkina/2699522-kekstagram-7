@@ -8,6 +8,7 @@ const filters = document.querySelector('.img-filters');
 
 const showDataError = () => {
   const errorMessage = document.createElement('div');
+  errorMessage.classList.add('data-error');
   errorMessage.textContent = 'Не удалось загрузить фотографии. Попробуйте обновить страницу.';
   document.body.append(errorMessage);
 };
